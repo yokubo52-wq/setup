@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claude Code 完全ガイド</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#1a1a2e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CC ガイド">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: "Hiragino Kaku Gothic ProN", "Meiryo", "Noto Sans JP", -apple-system, "Segoe UI", sans-serif;
+      background: #f0f2f5;
+      color: #333;
+      line-height: 1.8;
+    }
+
+    /* ─── ヒーロー ─── */
+    .hero {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      color: #fff;
+      text-align: center;
+      padding: 80px 20px 60px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: radial-gradient(circle at 30% 50%, rgba(232,121,59,0.08) 0%, transparent 50%),
+                  radial-gradient(circle at 70% 50%, rgba(100,150,255,0.08) 0%, transparent 50%);
+      animation: float 20s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%,100% { transform: translateY(0); }
+      50%     { transform: translateY(-20px); }
+    }
+    .hero-content {
+      position: relative; z-index: 1;
+      max-width: 700px; margin: 0 auto;
+    }
+    .hero-icon { font-size: 56px; margin-bottom: 20px; }
+    .hero h1 { font-size: 36px; font-weight: 800; margin-bottom: 16px; letter-spacing: -0.5px; }
+    .hero p { font-size: 17px; color: rgba(255,255,255,0.7); max-width: 520px; margin: 0 auto; }
+
+    /* ─── OS スイッチャー ─── */
+    .os-switcher-wrapper {
+      max-width: 800px;
+      margin: -30px auto 0;
+      padding: 0 20px;
+      position: relative;
+      z-index: 10;
+    }
+    .os-switcher-card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      padding: 24px 36px 20px;
+    }
+    .os-switcher-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #999;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .os-switcher {
+      display: flex;
+      gap: 0;
+      background: #f0f2f5;
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 20px;
+    }
+    .os-btn {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 600;
+      color: #888;
+      transition: all 0.25s ease;
+      font-family: inherit;
+    }
+    .os-btn:hover { color: #555; }
+    .os-btn.active {
+      background: #fff;
+      color: #333;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .os-btn .os-icon {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    /* ─── 目次 ─── */
+    .toc-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #999;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .toc-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+    .toc-list a {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: #f8f9ff;
+      text-decoration: none;
+      color: #333;
+      font-weight: 600;
+      font-size: 15px;
+      transition: all 0.2s;
+    }
+    .toc-list a:hover {
+      background: #eef0ff;
+      transform: translateX(4px);
+    }
+    .toc-num {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 800;
+      color: #fff; flex-shrink: 0;
+    }
+
+    /* ─── メインコンテンツ ─── */
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+    }
+
+    /* ─── OS コンテンツ切替 ─── */
+    .os-content { display: none; }
+    .os-content.active { display: block; }
+
+    /* ─── セクション ─── */
+    .section {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+      padding: 40px 36px;
+      margin-bottom: 32px;
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 32px;
+      padding-bottom: 20px;
+      border-bottom: 2px solid #f0f2f5;
+    }
+    .section-number {
+      width: 48px; height: 48px;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: 800;
+      color: #fff; flex-shrink: 0;
+    }
+    .section-header h2 { font-size: 22px; font-weight: 700; }
+    .section-header .section-sub { font-size: 13px; color: #999; font-weight: 400; }
+
+    .theme-blue .section-number { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+    .theme-green .section-number { background: linear-gradient(135deg, #43e97b, #38f9d7); }
+    .theme-orange .section-number { background: linear-gradient(135deg, #f093fb, #f5576c); }
+
+    /* ─── ステップ ─── */
+    .step {
+      margin-bottom: 28px;
+      padding-left: 20px;
+      border-left: 3px solid #e8eaf0;
+    }
+    .step:last-child { margin-bottom: 0; }
+    .step-label {
+      font-size: 12px; font-weight: 700;
+      color: #4facfe; letter-spacing: 1px;
+      text-transform: uppercase; margin-bottom: 6px;
+    }
+    .step h3 { font-size: 17px; font-weight: 700; margin-bottom: 10px; color: #222; }
+    .step p  { font-size: 15px; color: #666; margin-bottom: 12px; }
+
+    /* ─── コードブロック（Mac） ─── */
+    .code-block {
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin: 12px 0;
+      overflow-x: auto;
+    }
+    .code-block.mac-style {
+      background: #1e1e2e;
+    }
+    .code-block.win-style {
+      background: #012456;
+    }
+    .code-block-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .code-dot { width: 12px; height: 12px; border-radius: 50%; }
+    .code-dot.red    { background: #ff5f57; }
+    .code-dot.yellow { background: #febc2e; }
+    .code-dot.green  { background: #28c840; }
+    .ps-label {
+      font-family: "Segoe UI", "Consolas", monospace;
+      font-size: 12px;
+      color: #6c8ebf;
+    }
+    .ps-icon {
+      background: #0078d4;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+
+    .code-block code {
+      font-family: "SF Mono", "Cascadia Code", "Fira Code", "Consolas", "Menlo", monospace;
+      font-size: 14px;
+      line-height: 1.7;
+      display: block;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .mac-style code       { color: #cdd6f4; }
+    .mac-style code .prompt  { color: #a6e3a1; }
+    .mac-style code .command { color: #89b4fa; }
+    .mac-style code .flag    { color: #fab387; }
+    .mac-style code .comment { color: #6c7086; }
+
+    .win-style code       { color: #cccccc; }
+    .win-style code .prompt  { color: #569cd6; }
+    .win-style code .command { color: #dcdcaa; }
+    .win-style code .flag    { color: #ce9178; }
+    .win-style code .comment { color: #6a9955; }
+
+    /* ─── 注意ボックス ─── */
+    .note {
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin: 16px 0;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    .note-icon { font-size: 18px; flex-shrink: 0; margin-top: 2px; }
+    .note.tip  { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+    .note.warn { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+    .note.info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+
+    /* ─── テーブル ─── */
+    .cmd-table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 15px; }
+    .cmd-table th {
+      text-align: left; padding: 12px 16px;
+      background: #f8f9ff; font-weight: 700;
+      font-size: 13px; color: #666;
+      letter-spacing: 1px; text-transform: uppercase;
+      border-bottom: 2px solid #e8eaf0;
+    }
+    .cmd-table td { padding: 14px 16px; border-bottom: 1px solid #f0f2f5; }
+    .cmd-table code {
+      font-family: "SF Mono", "Cascadia Code", "Consolas", monospace;
+      background: #f0f2f5; padding: 3px 8px;
+      border-radius: 6px; font-size: 13px; color: #e45;
+    }
+
+    /* ─── ターミナルモック（Mac） ─── */
+    .terminal-mock { border-radius: 12px; overflow: hidden; margin: 16px 0; box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
+    .terminal-mock.mac-style { background: #1e1e2e; }
+    .terminal-mock.win-style { background: #012456; }
+
+    .mac-titlebar {
+      background: #313244;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .mac-titlebar span {
+      font-family: "SF Mono", monospace;
+      font-size: 12px; color: #a6adc8;
+      margin-left: auto; margin-right: auto;
+    }
+
+    .win-titlebar {
+      background: #1e1e1e;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .win-titlebar .tab {
+      background: #012456;
+      color: #ccc;
+      font-family: "Segoe UI", sans-serif;
+      font-size: 12px;
+      padding: 4px 16px;
+      border-radius: 6px 6px 0 0;
+    }
+    .win-titlebar .controls {
+      margin-left: auto;
+      display: flex; gap: 12px;
+      color: #999; font-size: 11px;
+    }
+
+    .terminal-body {
+      padding: 20px 24px;
+      font-family: "SF Mono", "Cascadia Code", "Fira Code", "Consolas", "Menlo", monospace;
+      font-size: 14px;
+      line-height: 1.8;
+    }
+    .mac-style .terminal-body { color: #cdd6f4; }
+    .win-style .terminal-body { color: #cccccc; }
+
+    .terminal-body .line-highlight { color: #f9e2af; }
+    .terminal-body .line-cmd { color: #89b4fa; }
+    .mac-style .terminal-body .line-output  { color: #a6adc8; }
+    .mac-style .terminal-body .line-success { color: #a6e3a1; }
+    .win-style .terminal-body .line-output  { color: #888; }
+    .win-style .terminal-body .line-success { color: #6a9955; }
+
+    .terminal-body .cursor {
+      display: inline-block;
+      width: 8px; height: 16px;
+      animation: blink 1s step-end infinite;
+      vertical-align: middle;
+      margin-left: 2px;
+    }
+    .mac-style .terminal-body .cursor { background: #cdd6f4; }
+    .win-style .terminal-body .cursor { background: #cccccc; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* ─── フッター ─── */
+    .footer { text-align: center; padding: 40px 20px; font-size: 13px; color: #aaa; }
+
+    /* ─── レスポンシブ ─── */
+    @media (max-width: 600px) {
+      .hero h1 { font-size: 26px; }
+      .section { padding: 28px 20px; }
+      .os-switcher-card { padding: 20px; }
+      .os-btn { font-size: 14px; padding: 10px 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ═══ ヒーロー ═══ -->
+  <header class="hero">
+    <div class="hero-content">
+      <div class="hero-icon">&gt;_</div>
+      <h1>Claude Code 完全ガイド</h1>
+      <p>インストールから基本操作まで、はじめてでも迷わない完全ステップガイド</p>
+    </div>
+  </header>
+
+  <!-- ═══ OS スイッチャー + 目次 ═══ -->
+  <nav class="os-switcher-wrapper">
+    <div class="os-switcher-card">
+      <div class="os-switcher-label">Select your OS</div>
+      <div class="os-switcher">
+        <button class="os-btn active" data-os="mac">
+          <span class="os-icon">&#63743;</span> Mac
+        </button>
+        <button class="os-btn" data-os="win">
+          <span class="os-icon">&#8862;</span> Windows
+        </button>
+      </div>
+      <div class="toc-title">Contents</div>
+      <ul class="toc-list">
+        <li>
+          <a href="#install">
+            <span class="toc-num" style="background:linear-gradient(135deg,#4facfe,#00f2fe)">1</span>
+            インストール編
+          </a>
+        </li>
+        <li>
+          <a href="#setup">
+            <span class="toc-num" style="background:linear-gradient(135deg,#43e97b,#38f9d7)">2</span>
+            起動と初期設定編
+          </a>
+        </li>
+        <li>
+          <a href="#usage">
+            <span class="toc-num" style="background:linear-gradient(135deg,#f093fb,#f5576c)">3</span>
+            基本的な使い方編
+          </a>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- ═══════════════════════════════════════
+       Mac 版コンテンツ
+       ═══════════════════════════════════════ -->
+  <main class="container">
+    <div class="os-content active" id="content-mac">
+
+      <!-- セクション1: インストール編 -->
+      <section id="install-mac" class="section theme-blue">
+        <div class="section-header">
+          <div class="section-number">1</div>
+          <div>
+            <h2>インストール編</h2>
+            <span class="section-sub">Claude Code をパソコンに入れよう</span>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-label">Step 1</div>
+          <h3>ターミナルを開く</h3>
+          <p>まずはターミナルを起動します。以下のいずれかの方法で開けます。</p>
+          <div class="note info">
+            <span class="note-icon">&#128161;</span>
+            <div>
+              <strong>方法 A：</strong>Spotlight 検索を使う<br>
+              <code>Command ⌘</code> + <code>Space</code> を押して「ターミナル」と入力 → Enter<br><br>
+              <strong>方法 B：</strong>Finder から開く<br>
+              アプリケーション → ユーティリティ → ターミナル.app をダブルクリック
+            </div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-label">Step 2</div>
+          <h3>Claude Code をインストールする（推奨方法）</h3>
+          <p>ターミナルに以下のコマンドをコピー＆ペーストして、Enter を押します。</p>
+          <div class="code-block mac-style">
+            <div class="code-block-header">
+              <div class="code-dot red"></div>
+              <div class="code-dot yellow"></div>
+              <div class="code-dot green"></div>
+            </div>
+            <code><span class="prompt">$</span> <span class="command">curl</span> <span class="flag">-fsSL</span> https://claude.ai/install.sh | <span class="command">bash</span></code>
+          </div>
+          <p>インストールが自動で進みます。完了すると <code>claude</code> コマンドが使えるようになります。</p>
+          <div class="note tip">
+            <span class="note-icon">&#10004;</span>
+            <div>この方法なら <strong>Node.js のインストールは不要</strong> です。<br>さらに、バックグラウンドで自動アップデートされるので、常に最新版が使えます。</div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-label">Step 3</div>
+          <h3>別の方法：Homebrew でインストールする</h3>
+          <p>Mac で Homebrew を使っている方は、こちらの方法でもインストールできます。</p>
+          <div class="code-block mac-style">
+            <div class="code-block-header">
+              <div class="code-dot red"></div>
+              <div class="code-dot yellow"></div>
+              <div class="code-dot green"></div>
+            </div>
+            <code><span class="prompt">$</span> <span class="command">brew</span> install <span class="flag">--cask</span> claude-code</code>
+          </div>
+          <div class="note info">
+            <span class="note-icon">&#128161;</span>
+            <div>Homebrew がわからない場合は、Step 2 の <code>curl</code> コマンドを使えば大丈夫です。<br>Homebrew 版は自動アップデートされないため、手動で更新する必要があります。</div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-label">補足</div>
+          <h3>npm を使う方法（非推奨）</h3>
+          <p>以前は npm を使う方法が主流でしたが、現在は上記の方法が推奨されています。<br>どうしても npm を使いたい場合は、<strong>Node.js v18 以上</strong> をインストールした上で以下を実行してください。</p>
+          <div class="code-block mac-style">
+            <div class="code-block-header">
+              <div class="code-dot red"></div>
+              <div class="code-dot yellow"></div>
+              <div class="code-dot green"></div>
+            </div>
+            <code><span class="comment"># npm を使う場合（非推奨・Node.js v18以上が必要）</span>
+<span class="prompt">$</span> <span class="command">npm</span> <span class="flag">install -g</span> @anthropic-ai/claude-code</code>
+          </div>
+          <div class="note warn">
+            <span class="note-icon">&#9888;</span>
+            <div><strong>権限エラー（EACCES）が出たら？</strong><br>先頭に <code>sudo</code> をつけて再実行してください。パスワードを求められたら Mac のログインパスワードを入力します（入力中は文字が表示されませんが正常です）。</div>
+          </div>
+        </div>
+
+        <div class="note tip">
+          <span class="note-icon">&#10004;</span>
+          <div><strong>ここまでのまとめ：</strong>ターミナルを開く → <code>curl</code> コマンド1行でインストール完了！Node.js も不要！</div>
+        </div>
+      </section>
+
+      <!-- セクション2: 起動と初期設定編 -->
+      <section id="setup-mac" class="section theme-green">
+        <div class="section-header">
+          <div class="section-number">2</div>
+          <div>
+            <h2>起動と初期設定編</h2>
+            <span class="section-sub">Claude Code を立ち上げて使えるようにしよう</span>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-label">Step 1</div>
+          <h3>作業したいフォルダに移動する</h3>
+          <p>Claude Code を使いたいプロジェクトのフォルダに移動します。<br>例えば、デスクトップで作業したい場合：</p>
+          <div class="code-block mac-style">
+            <div class="code-block-header">
+              <div class="code-dot red"></div>
+              <div class="code-dot yellow"></div>
+              <div class="code-dot green"></div>
+            </div>
+            <code><span class="prompt">$</span> <span class="command">cd</span> ~/Desktop</code>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-label">Step 2</div>
+          <h3>claude コマンドで起動する</h3>
+          <p>ターミナルで以下のコマンドを入力して Enter を押します。</p>
+          <div class="code-block mac-style">
+            <div class="code-block-header">
+              <div class="code-dot red"></div>
+              <div class="code-dot yellow"></div>
+              <div class="code-dot green"></div>
+            </div>
+            <code><span class="prompt">$</span> <span class="command">claude</span></code>
+          </div>
+          <p>初回起動時は Anthropic アカウントへのログインが求められます。画面の指示に従って認証を完了してください。</p>
+        </div>
+
+        <div class="step">
+          <div class="step-label">Step 3</div>
+          <h3>「Trust this folder?」で Yes を選ぶ</h3>
+          <p>初めてのフォルダで起動すると、以下のような確認画面が表示されます。</p>
+          <div class="terminal-mock mac-style">
+            <div class="mac-titlebar">
+              <div class="code-dot red"></div>
+              <div class="code-dot yellow"></div>
+              <div class="code-dot green"></div>
+              <span>Terminal</span>
+            </div>
+            <div class="terminal-body">
+              <span class="line-highlight">? Do you trust the files in this folder?</span><br>
+              <span class="line-output">&nbsp;&nbsp;Claude will be able to read and modify files in:</span><br>
+              <span class="line-output">&nbsp;&nbsp;/Users/yuuke/Desktop</span><br><br>
+              <span class="line-success">&gt; Yes</span><br>
+              <span class="line-output">&nbsp;&nbsp;No</span>
+            </div>
+          </div>
+          <p>矢印キーで <strong>「Yes」</strong> を選んで Enter を押してください。<br>これにより、Claude Code がそのフォルダ内のファイルを読み書きできるようになります。</p>
+          <div class="note info">
+            <span class="note-icon">&#128161;</span>
+            <div>この確認は安全のためです。信頼できるフォルダでのみ「Yes」を選んでください。</div>
+          </div>
+        </div>
+
+        <div class="note tip">
+          <span class="note-icon">&#10004;</span>
+          <div><strong>ここまでのまとめ：</strong>フォルダに移動 → <code>claude</code> で起動 → フォルダを信頼して使い始める！</div>
+        </div>
+      </section>
+
+      <!-- セクション3: 基本的な使い方編 -->
+      <section id="usage-mac" class="section theme-orange">
+        <div class="section-header">
+          <div class="section-number">3</div>
+          <div>
+            <h2>基本的な使い方編</h2>
+            <span class="section-sub">実際に Claude Code に指示を出してみよう</span>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-label">Step 1</div>
+          <h3>日本語で指示を入力するだけ！</h3>
+          <p>Claude Code が起動したら、プロンプト（入力欄）にやりたいことを日本語で書くだけです。<br>プログラミングの知識がなくても大丈夫。やりたいことを伝えれば、Claude が考えて実行してくれます。</p>
+          <div class="terminal-mock mac-style">
+            <div class="mac-titlebar">
+              <div class="code-dot red"></div>
+              <div class="code-dot yellow"></div>
+              <div class="code-dot green"></div>
+              <span>Claude Code</span>
+            </div>
+            <div class="terminal-body">
+              <span class="line-highlight">claude&gt;</span> デスクトップに「hello.txt」というファイルを作って、中に「こんにちは！」と書いてください<span class="cursor"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-label">Step 2</div>
+          <h3>例 1：テキストファイルを作成する</h3>
+          <p>以下のように指示すると、ファイルを自動で作成してくれます。</p>
+          <div class="terminal-mock mac-style">
+            <div class="mac-titlebar">
+              <div class="code-dot red"></div>
+              <div class="code-dot yellow"></div>
+              <div class="code-dot green"></div>
+              <span>Claude Code</span>
+            </div>
+            <div class="terminal-body">
+              <span class="line-highlight">claude&gt;</span> <span class="line-cmd">「買い物リスト.txt」を作って、牛乳・卵・パンと書いてください</span><br><br>
+              <span class="line-output">&nbsp;&nbsp;&#9998; Writing file: 買い物リスト.txt</span><br>
+              <span class="line-success">&nbsp;&nbsp;&#10004; ファイルを作成しました！</span>
+            </div>
+          </div>
+          <div class="note tip">
+            <span class="note-icon">&#128073;</span>
+            <div>Claude がファイルを作成・編集するときに確認を求めてくることがあります。内容を確認して「Yes」を選べばOKです。</div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-label">Step 3</div>
+          <h3>例 2：HTML ページを作成する</h3>
+          <p>Web ページの作成もお手のものです。</p>
+          <div class="terminal-mock mac-style">
+            <div class="mac-titlebar">
+              <div class="code-dot red"></div>
+              <div class="code-dot yellow"></div>
+              <div class="code-dot green"></div>
+              <span>Claude Code</span>
+            </div>
+            <div class="terminal-body">
+              <span class="line-highlight">claude&gt;</span> <span class="line-cmd">自己紹介のWebページを作ってください。名前は「ゆうけ」、趣味は「読書」で。</span><br><br>
+              <span class="line-output">&nbsp;&nbsp;&#9998; Writing file: profile.html</span><br>
+              <span class="line-success">&nbsp;&nbsp;&#10004; きれいな自己紹介ページを作成しました！</span><br>
+              <span class="line-output">&nbsp;&nbsp;ブラウザで開いて確認してみてください。</span>
+            </div>
+          </div>
+          <p>作成された HTML ファイルをダブルクリックすると、ブラウザで表示を確認できます。</p>
+        </div>
+
+        <div class="step">
+          <div class="step-label">Step 4</div>
+          <h3>覚えておきたい便利コマンド</h3>
+          <p>Claude Code にはいくつかの特別なコマンドがあります。先頭に <code>/</code>（スラッシュ）をつけて入力します。</p>
+          <table class="cmd-table">
+            <thead><tr><th>コマンド</th><th>説明</th></tr></thead>
+            <tbody>
+              <tr><td><code>/help</code></td><td>使い方やコマンド一覧を表示する</td></tr>
+              <tr><td><code>/clear</code></td><td>会話をリセットして最初からやり直す</td></tr>
+              <tr><td><code>/exit</code></td><td>Claude Code を終了する</td></tr>
+            </tbody>
+          </table>
+          <div class="note info">
+            <span class="note-icon">&#128161;</span>
+            <div><strong>困ったら <code>/help</code> と入力！</strong><br>使えるコマンドの一覧や、使い方のヒントが表示されます。</div>
+          </div>
+        </div>
+
+        <div class="note tip">
+          <span class="note-icon">&#10004;</span>
+          <div><strong>ここまでのまとめ：</strong>日本語で指示するだけ！ファイル作成も Web ページ作成も思いのまま。困ったら <code>/help</code>！</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         Windows 版コンテンツ
+         ═══════════════════════════════════════ -->
+    <div class="os-content" id="content-win">
+
+      <!-- セクション1: インストール編 -->
+      <section class="section theme-blue">
+        <div class="section-header">
+          <div class="section-number">1</div>
+          <div>
+            <h2>インストール編</h2>
+            <span class="section-sub">Claude Code をパソコンに入れよう</span>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-label">Step 1</div>
+          <h3>PowerShell を開く</h3>
+          <p>まずは PowerShell を起動します。以下のいずれかの方法で開けます。</p>
+          <div class="note info">
+            <span class="note-icon">&#128161;</span>
+            <div>
+              <strong>方法 A：</strong>検索から開く<br>
+              タスクバーの検索ボックス（または <code>Windows</code> キー）を押して「PowerShell」と入力 → Enter<br><br>
+              <strong>方法 B：</strong>右クリックメニューから開く<br>
+              スタートボタンを右クリック →「ターミナル」または「Windows PowerShell」を選択<br><br>
+              <strong>方法 C：</strong>ショートカットキーで開く<br>
+              <code>Windows</code> + <code>X</code> を押して「ターミナル」を選択
+            </div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-label">Step 2</div>
+          <h3>Claude Code をインストールする（推奨方法）</h3>
+          <p>PowerShell に以下のコマンドをコピー＆ペーストして、Enter を押します。</p>
+          <div class="code-block win-style">
+            <div class="code-block-header">
+              <span class="ps-icon">PS</span>
+              <span class="ps-label">PowerShell</span>
+            </div>
+            <code><span class="prompt">PS&gt;</span> <span class="command">irm</span> https://claude.ai/install.ps1 | <span class="command">iex</span></code>
+          </div>
+          <p>インストールが自動で進みます。完了すると <code>claude</code> コマンドが使えるようになります。</p>
+          <div class="note tip">
+            <span class="note-icon">&#10004;</span>
+            <div>この方法なら <strong>Node.js のインストールは不要</strong> です。<br>さらに、バックグラウンドで自動アップデートされるので、常に最新版が使えます。</div>
+          </div>
+          <div class="note warn">
+            <span class="note-icon">&#9888;</span>
+            <div><strong>「実行ポリシー」のエラーが出たら？</strong><br>PowerShell のスクリプト実行が制限されている場合があります。以下のコマンドを先に実行してから、もう一度試してください。</div>
+          </div>
+          <div class="code-block win-style">
+            <div class="code-block-header">
+              <span class="ps-icon">PS</span>
+              <span class="ps-label">PowerShell（管理者として実行）</span>
+            </div>
+            <code><span class="comment"># 実行ポリシーのエラーが出た場合はこちらを先に実行</span>
+<span class="prompt">PS&gt;</span> <span class="command">Set-ExecutionPolicy</span> <span class="flag">RemoteSigned</span> <span class="flag">-Scope CurrentUser</span></code>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-label">Step 3</div>
+          <h3>別の方法：WinGet でインストールする</h3>
+          <p>Windows 10/11 に標準搭載されている WinGet を使う方法もあります。</p>
+          <div class="code-block win-style">
+            <div class="code-block-header">
+              <span class="ps-icon">PS</span>
+              <span class="ps-label">PowerShell</span>
+            </div>
+            <code><span class="prompt">PS&gt;</span> <span class="command">winget</span> install Anthropic.ClaudeCode</code>
+          </div>
+          <div class="note info">
+            <span class="note-icon">&#128161;</span>
+            <div>WinGet がよくわからない場合は、Step 2 の <code>irm</code> コマンドを使えば大丈夫です。<br>WinGet 版は自動アップデートされないため、手動で更新する必要があります。</div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-label">補足</div>
+          <h3>npm を使う方法（非推奨）</h3>
+          <p>以前は npm を使う方法が主流でしたが、現在は上記の方法が推奨されています。<br>どうしても npm を使いたい場合は、<strong>Node.js v18 以上</strong> をインストールした上で以下を実行してください。</p>
+          <div class="code-block win-style">
+            <div class="code-block-header">
+              <span class="ps-icon">PS</span>
+              <span class="ps-label">PowerShell</span>
+            </div>
+            <code><span class="comment"># npm を使う場合（非推奨・Node.js v18以上が必要）</span>
+<span class="prompt">PS&gt;</span> <span class="command">npm</span> <span class="flag">install -g</span> @anthropic-ai/claude-code</code>
+          </div>
+        </div>
+
+        <div class="note tip">
+          <span class="note-icon">&#10004;</span>
+          <div><strong>ここまでのまとめ：</strong>PowerShell を開く → <code>irm</code> コマンド1行でインストール完了！Node.js も不要！</div>
+        </div>
+      </section>
+
+      <!-- セクション2: 起動と初期設定編 -->
+      <section class="section theme-green">
+        <div class="section-header">
+          <div class="section-number">2</div>
+          <div>
+            <h2>起動と初期設定編</h2>
+            <span class="section-sub">Claude Code を立ち上げて使えるようにしよう</span>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-label">Step 1</div>
+          <h3>作業したいフォルダに移動する</h3>
+          <p>Claude Code を使いたいプロジェクトのフォルダに移動します。<br>例えば、デスクトップで作業したい場合：</p>
+          <div class="code-block win-style">
+            <div class="code-block-header">
+              <span class="ps-icon">PS</span>
+              <span class="ps-label">PowerShell</span>
+            </div>
+            <code><span class="prompt">PS&gt;</span> <span class="command">cd</span> ~\Desktop</code>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-label">Step 2</div>
+          <h3>claude コマンドで起動する</h3>
+          <p>PowerShell で以下のコマンドを入力して Enter を押します。</p>
+          <div class="code-block win-style">
+            <div class="code-block-header">
+              <span class="ps-icon">PS</span>
+              <span class="ps-label">PowerShell</span>
+            </div>
+            <code><span class="prompt">PS&gt;</span> <span class="command">claude</span></code>
+          </div>
+          <p>初回起動時は Anthropic アカウントへのログインが求められます。画面の指示に従って認証を完了してください。</p>
+        </div>
+
+        <div class="step">
+          <div class="step-label">Step 3</div>
+          <h3>「Trust this folder?」で Yes を選ぶ</h3>
+          <p>初めてのフォルダで起動すると、以下のような確認画面が表示されます。</p>
+          <div class="terminal-mock win-style">
+            <div class="win-titlebar">
+              <span class="tab">Windows PowerShell</span>
+              <span class="controls">
+                <span>&#9644;</span>
+                <span>&#9633;</span>
+                <span>&#10005;</span>
+              </span>
+            </div>
+            <div class="terminal-body">
+              <span class="line-highlight">? Do you trust the files in this folder?</span><br>
+              <span class="line-output">&nbsp;&nbsp;Claude will be able to read and modify files in:</span><br>
+              <span class="line-output">&nbsp;&nbsp;C:\Users\yuuke\Desktop</span><br><br>
+              <span class="line-success">&gt; Yes</span><br>
+              <span class="line-output">&nbsp;&nbsp;No</span>
+            </div>
+          </div>
+          <p>矢印キーで <strong>「Yes」</strong> を選んで Enter を押してください。<br>これにより、Claude Code がそのフォルダ内のファイルを読み書きできるようになります。</p>
+          <div class="note info">
+            <span class="note-icon">&#128161;</span>
+            <div>この確認は安全のためです。信頼できるフォルダでのみ「Yes」を選んでください。</div>
+          </div>
+        </div>
+
+        <div class="note tip">
+          <span class="note-icon">&#10004;</span>
+          <div><strong>ここまでのまとめ：</strong>フォルダに移動 → <code>claude</code> で起動 → フォルダを信頼して使い始める！</div>
+        </div>
+      </section>
+
+      <!-- セクション3: 基本的な使い方編 -->
+      <section class="section theme-orange">
+        <div class="section-header">
+          <div class="section-number">3</div>
+          <div>
+            <h2>基本的な使い方編</h2>
+            <span class="section-sub">実際に Claude Code に指示を出してみよう</span>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-label">Step 1</div>
+          <h3>日本語で指示を入力するだけ！</h3>
+          <p>Claude Code が起動したら、プロンプト（入力欄）にやりたいことを日本語で書くだけです。<br>プログラミングの知識がなくても大丈夫。やりたいことを伝えれば、Claude が考えて実行してくれます。</p>
+          <div class="terminal-mock win-style">
+            <div class="win-titlebar">
+              <span class="tab">Claude Code</span>
+              <span class="controls">
+                <span>&#9644;</span>
+                <span>&#9633;</span>
+                <span>&#10005;</span>
+              </span>
+            </div>
+            <div class="terminal-body">
+              <span class="line-highlight">claude&gt;</span> デスクトップに「hello.txt」というファイルを作って、中に「こんにちは！」と書いてください<span class="cursor"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-label">Step 2</div>
+          <h3>例 1：テキストファイルを作成する</h3>
+          <p>以下のように指示すると、ファイルを自動で作成してくれます。</p>
+          <div class="terminal-mock win-style">
+            <div class="win-titlebar">
+              <span class="tab">Claude Code</span>
+              <span class="controls">
+                <span>&#9644;</span>
+                <span>&#9633;</span>
+                <span>&#10005;</span>
+              </span>
+            </div>
+            <div class="terminal-body">
+              <span class="line-highlight">claude&gt;</span> <span class="line-cmd">「買い物リスト.txt」を作って、牛乳・卵・パンと書いてください</span><br><br>
+              <span class="line-output">&nbsp;&nbsp;&#9998; Writing file: 買い物リスト.txt</span><br>
+              <span class="line-success">&nbsp;&nbsp;&#10004; ファイルを作成しました！</span>
+            </div>
+          </div>
+          <div class="note tip">
+            <span class="note-icon">&#128073;</span>
+            <div>Claude がファイルを作成・編集するときに確認を求めてくることがあります。内容を確認して「Yes」を選べばOKです。</div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-label">Step 3</div>
+          <h3>例 2：HTML ページを作成する</h3>
+          <p>Web ページの作成もお手のものです。</p>
+          <div class="terminal-mock win-style">
+            <div class="win-titlebar">
+              <span class="tab">Claude Code</span>
+              <span class="controls">
+                <span>&#9644;</span>
+                <span>&#9633;</span>
+                <span>&#10005;</span>
+              </span>
+            </div>
+            <div class="terminal-body">
+              <span class="line-highlight">claude&gt;</span> <span class="line-cmd">自己紹介のWebページを作ってください。名前は「ゆうけ」、趣味は「読書」で。</span><br><br>
+              <span class="line-output">&nbsp;&nbsp;&#9998; Writing file: profile.html</span><br>
+              <span class="line-success">&nbsp;&nbsp;&#10004; きれいな自己紹介ページを作成しました！</span><br>
+              <span class="line-output">&nbsp;&nbsp;ブラウザで開いて確認してみてください。</span>
+            </div>
+          </div>
+          <p>作成された HTML ファイルをダブルクリックすると、ブラウザで表示を確認できます。</p>
+        </div>
+
+        <div class="step">
+          <div class="step-label">Step 4</div>
+          <h3>覚えておきたい便利コマンド</h3>
+          <p>Claude Code にはいくつかの特別なコマンドがあります。先頭に <code>/</code>（スラッシュ）をつけて入力します。</p>
+          <table class="cmd-table">
+            <thead><tr><th>コマンド</th><th>説明</th></tr></thead>
+            <tbody>
+              <tr><td><code>/help</code></td><td>使い方やコマンド一覧を表示する</td></tr>
+              <tr><td><code>/clear</code></td><td>会話をリセットして最初からやり直す</td></tr>
+              <tr><td><code>/exit</code></td><td>Claude Code を終了する</td></tr>
+            </tbody>
+          </table>
+          <div class="note info">
+            <span class="note-icon">&#128161;</span>
+            <div><strong>困ったら <code>/help</code> と入力！</strong><br>使えるコマンドの一覧や、使い方のヒントが表示されます。</div>
+          </div>
+        </div>
+
+        <div class="note tip">
+          <span class="note-icon">&#10004;</span>
+          <div><strong>ここまでのまとめ：</strong>日本語で指示するだけ！ファイル作成も Web ページ作成も思いのまま。困ったら <code>/help</code>！</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    Claude Code 完全ガイド &mdash; Created with Claude Code
+  </footer>
+
+  <!-- ═══ JavaScript: OS 切替 + PWA ═══ -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      // ─── OS 切替 ───
+      var buttons = document.querySelectorAll('.os-btn');
+      var contents = document.querySelectorAll('.os-content');
+
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var os = this.getAttribute('data-os');
+
+          buttons.forEach(function (b) { b.classList.remove('active'); });
+          this.classList.add('active');
+
+          contents.forEach(function (c) { c.classList.remove('active'); });
+          document.getElementById('content-' + os).classList.add('active');
+
+          document.querySelector('.os-switcher-wrapper').scrollIntoView({ behavior: 'smooth' });
+        });
+      });
+
+      // ─── Service Worker 登録 ───
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./service-worker.js').then(function (reg) {
+          console.log('Service Worker registered:', reg.scope);
+        }).catch(function (err) {
+          console.log('Service Worker registration failed:', err);
+        });
+      }
+    });
+  </script>
+
+</body>
+</html>
